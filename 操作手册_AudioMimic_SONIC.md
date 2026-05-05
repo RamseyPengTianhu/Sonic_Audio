@@ -81,7 +81,7 @@ unset ROS_DISTRO RMW_IMPLEMENTATION AMENT_PREFIX_PATH COLCON_PREFIX_PATH && \
 > ⚠️ 首次运行会将 planner ONNX 转换为 TensorRT 引擎，需要 **3-5 分钟**，不要中断！
 > 转换完成后会生成 `.trt` 缓存文件，下次启动会很快。
 
-### Terminal 3 — AudioMimic 动作流
+### Terminal 3 — AudioMimic 动作流（离线回放模式）
 
 ```bash
 cd ~/GR00T-WholeBodyControl && source .venv_sim/bin/activate && \
@@ -91,6 +91,23 @@ python stream_audiomimic.py \
 ```
 
 > 替换 `--pkl` 路径为你要播放的动作文件。
+
+### Terminal 3 (替代方案) — AudioMimic 实时生成与流传输（在线推理模式）
+
+如果你不想提前生成 `.pkl`，可以直接运行实时流式推理。它会一边用 GPU 生成动作一边实时发送给 SONIC（注意必须使用 `audiomimic` conda 环境）：
+
+```bash
+cd ~/AudioMimic && conda activate audiomimic && \
+python stream_inference.py \
+  --music_dir custom_music/ \
+  --checkpoint runs/train/g1_aist_beatdistance_featurecache/weights/train-2000.pt \
+  --feature_type jukebox \
+  --motion_format g1 \
+  --use_beats --beat_rep distance --beat_source audio \
+  --port 5556
+```
+
+> ⚠️ 注意：首次运行会有一段初始加载特征和第一轮 Diffusion (5 秒) 的延迟，随后即开始平滑 30 FPS 播放。
 
 ---
 
@@ -212,7 +229,8 @@ e
 | 文件 | 路径 |
 |------|------|
 | AudioMimic 动作 | `~/AudioMimic/eval/g1_motions/*.pkl` |
-| ZMQ Streamer | `~/GR00T-WholeBodyControl/stream_audiomimic.py` |
+| ZMQ Streamer (离线) | `~/GR00T-WholeBodyControl/stream_audiomimic.py` |
+| ZMQ Streamer (实时) | `~/AudioMimic/stream_inference.py` |
 | MuJoCo Sim | `~/GR00T-WholeBodyControl/gear_sonic/scripts/run_sim_loop.py` |
 | C++ Deploy 二进制 | `~/GR00T-WholeBodyControl/gear_sonic_deploy/target/release/g1_deploy_onnx_ref` |
 | SONIC 策略模型 | `~/GR00T-WholeBodyControl/gear_sonic_deploy/policy/release/` |
